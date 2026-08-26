@@ -13,11 +13,16 @@ categories: performance
 
 A week ago I "wrote" a Flamegraph renderer for GitHub Actions tailored to my needs, because my job involves doing optimization work for afromentioned GitHub Actions.
 
-Before you grab yout pitchforks, I vibe-coded the PoC with clanker, but then rewrote it into a _blazingly fast_ version in Rust. What do you do with all the free time you've saved, besides coming up with clickbait titles? Obviously, you dive deeper into the topic.
+Before you grab yout pitchforks, I had to warn you that I vibe-coded the PoC with clanker, but then rewrote it into a _blazingly fast_ version in Rust. What do you do with all the free time you've saved, besides coming up with clickbait titles? Obviously, you dive deeper into the topic.
 
-Let's start with what a Flamegraph is. It's a visualization of **Stack Traces**. What are **Stack Traces**? They're a sequence of **Stack Frames** representing the current (Call) Stack (I won't explain what a stack is).
+## How it works
+
+Let's start with the foundation on what a Flamegraphs build and what it is. 
+
+It's a visualization of **Stack Traces**. What are **Stack Traces**? They're a sequence of **Stack Frames** representing the current (Call) Stack (I won't explain what a stack is).
 
 In simplified form, it can be represented like this:
+
 ```rust
 fn foo(a: i32) {
     println!("Y = {}", a)
@@ -34,11 +39,13 @@ fn main() {
 ```
 
 If you collect samples (we'll talk about that later) during execution, it looks like this:
+
 ```
 main;bar;foo 10
 ```
 
 Where:
+
 - `main`, `bar`, `foo` are frames (the call chain),
 - `10` is the number of samples (or the "weight" of this stack).
 
@@ -46,16 +53,13 @@ These are exactly the kind of lines that are typically fed as input to tools lik
 
 With enough imagination, you can represent pretty much anything as stack traces. I, for example, figured out how to represent a GitHub Actions workflow in this format.
 
-## Flamegraphs
-
-[Visualizing Performance - The Developers' Guide to Flame Graphs](https://www.youtube.com/watch?v=VMpTU15rIZY)
+## History and Theory
 
 It seems like they've been around forever. In reality, it's a relatively recent thing: Brendan Gregg introduced Flame Graphs around 2011–2012, and the first implementation was in Perl.
 
 Personally, I had been misunderstanding how to read Flamegraphs this whole time. The X-axis is not time. It's aggregated and sorted stack traces (identical stacks collapsed together). If you try to plot the graph over time, you get a **hair graph** – a noisy visualization where it's nearly impossible to see patterns. The whole idea behind Flamegraphs is the opposite: identical stack traces are merged, the X-axis order is chosen so that neighboring stacks are similar (usually lexicographic sorting), and thanks to this, "wide" hot spots are clearly visible.
 
-![Here is how "Hair Graph" looks. It's not a staged corner case, this is him in his natural habitat](../assets/img/2026-05-07-flamegraphs/hair-graph.jpg)
-
+![Here is how "Hair Graph" looks. It's not a staged corner case, this is him in his natural habitat](/assets/img/2026-05-07-flamegraphs/hair-graph.jpg)
 
 A graph where the X-axis represents time is a **Flame Chart**. If you're like me, it might comfort you to know that early profilers in Google Chrome also initially produced exactly that kind of graph.
 
@@ -66,3 +70,9 @@ There's also a **Differential Flame Graph** — a mode for comparing two profile
 Finally, about sampling profilers. I only now properly understood what "sample-based" profilers actually mean (after reading "Systems Performance" it wasn't that obvious): the profiler captures the stack trace of the current thread at a given frequency, and then aggregates these samples. Importantly, the frequency is often chosen to be a non-round number (e.g., 97 or 113 Hz) to avoid synchronization with periodic events in the program (polling loops, timers, etc.). If the frequency "coincides" with such a cycle, the profile can end up skewed.
 
 That's all. Star the repo on GitHub, write your fact-checks in the comments.
+
+## Sources 
+
+- [Visualizing Performance - The Developers' Guide to Flame Graphs](https://www.youtube.com/watch?v=VMpTU15rIZY)
+- [Inferno creat](https://docs.rs/inferno/latest/inferno/)
+- [Porting flamegraph to Rust - Part 1](https://youtu.be/jTpK-bNZiA4?si=MMp3TKU72dWqSKPS)
